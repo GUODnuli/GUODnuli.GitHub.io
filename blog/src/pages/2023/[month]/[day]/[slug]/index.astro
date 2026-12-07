@@ -1,0 +1,41 @@
+---
+import { getCollection } from 'astro:content';
+
+export async function getStaticPaths() {
+	const posts = await getCollection('blog');
+	return posts
+		.filter((post) => post.data.legacyPath)
+		.map((post) => {
+			// legacyPath format: "2023/08/06/BM01反转链表"
+			const parts = post.data.legacyPath!.replace(/^\/|\/$/g, '').split('/');
+			const [, month, day, slug] = parts;
+			return {
+				params: { month, day, slug },
+				props: { targetUrl: `/blog/${post.id}/`, title: post.data.title },
+			};
+		});
+}
+
+interface Props {
+	targetUrl: string;
+	title: string;
+}
+
+const { targetUrl, title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="utf-8" />
+		<title>正在跳转：{title}</title>
+		<link rel="canonical" href={targetUrl} />
+		<meta http-equiv="refresh" content={`0;url=${targetUrl}`} />
+		<script is:inline define:vars={{ targetUrl }}>
+			window.location.replace(targetUrl);
+		</script>
+	</head>
+	<body>
+		<p>文章已迁移至新地址：<a href={targetUrl}>{title}</a></p>
+	</body>
+</html>

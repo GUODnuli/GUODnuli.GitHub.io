@@ -1,0 +1,278 @@
+---
+import { getCollection } from 'astro:content';
+import BaseHead from '../../components/BaseHead.astro';
+import Footer from '../../components/Footer.astro';
+import FormattedDate from '../../components/FormattedDate.astro';
+import Header from '../../components/Header.astro';
+import { SITE_DESCRIPTION } from '../../consts';
+
+const posts = (await getCollection('blog')).sort(
+	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf() || b.id.localeCompare(a.id),
+);
+
+const categoryCounts = new Map<string, number>();
+const tagCounts = new Map<string, number>();
+
+for (const post of posts) {
+	const cat = post.data.category || '笔记';
+	categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1);
+	for (const tag of post.data.tags || []) {
+		tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+	}
+}
+
+const categories = [...categoryCounts.entries()].sort((a, b) => b[1] - a[1]);
+const tags = [...tagCounts.entries()].sort((a, b) => b[1] - a[1]);
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<BaseHead title="文章归档" description={SITE_DESCRIPTION} />
+		<style>
+			.page-header {
+				margin-bottom: 1.5rem;
+			}
+			.page-header h1 {
+				font-size: 1.75rem;
+				margin-bottom: 0.35rem;
+			}
+			.page-header p {
+				color: rgb(var(--gray));
+				margin: 0;
+				font-size: 0.92rem;
+			}
+			.filter-panel {
+				background: rgb(var(--gray-lighter));
+				border: 1px solid var(--border);
+				border-radius: 12px;
+				padding: 1rem 1.15rem;
+				margin-bottom: 1.75rem;
+				display: flex;
+				flex-direction: column;
+				gap: 0.75rem;
+			}
+			.search-input {
+				width: 100%;
+				padding: 0.55rem 0.85rem;
+				border: 1px solid var(--border);
+				border-radius: 8px;
+				font-size: 0.92rem;
+				background: #fff;
+				outline: none;
+			}
+			.search-input:focus {
+				border-color: var(--accent);
+			}
+			.filter-row {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.45rem;
+			}
+			.filter-label {
+				font-size: 0.82rem;
+				color: rgb(var(--gray));
+				margin-right: 0.2rem;
+			}
+			.filter-btn {
+				border: 1px solid var(--border);
+				background: #ffffff;
+				color: rgb(var(--gray-dark));
+				border-radius: 999px;
+				padding: 0.2rem 0.65rem;
+				font-size: 0.8rem;
+				cursor: pointer;
+				transition: all 0.15s ease;
+			}
+			.filter-btn:hover {
+				border-color: var(--accent);
+				color: var(--accent);
+			}
+			.filter-btn.active {
+				background: var(--accent);
+				border-color: var(--accent);
+				color: #ffffff;
+			}
+			.count-bar {
+				font-size: 0.85rem;
+				color: rgb(var(--gray));
+				margin-bottom: 0.5rem;
+			}
+			.post-list {
+				list-style: none;
+				padding: 0;
+				margin: 0;
+			}
+			.post-item {
+				display: flex;
+				align-items: baseline;
+				justify-content: space-between;
+				gap: 1rem;
+				padding: 0.75rem 0;
+				border-bottom: 1px solid #f1f5f9;
+			}
+			.post-item[hidden] {
+				display: none;
+			}
+			.post-main {
+				display: flex;
+				flex-direction: column;
+				gap: 0.25rem;
+				min-width: 0;
+			}
+			.title-line {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.5rem;
+			}
+			.post-title {
+				font-weight: 600;
+				color: rgb(var(--black));
+			}
+			.post-title:hover {
+				color: var(--accent);
+			}
+			.tags-inline {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0.35rem;
+			}
+			.post-date {
+				flex-shrink: 0;
+				font-size: 0.85rem;
+				color: rgb(var(--gray));
+				font-variant-numeric: tabular-nums;
+			}
+			@media (max-width: 600px) {
+				.post-item {
+					flex-direction: column;
+					gap: 0.25rem;
+				}
+			}
+		</style>
+	</head>
+	<body>
+		<Header />
+		<main>
+			<div class="page-header">
+				<h1>文章归档</h1>
+				<p>共 {posts.length} 篇文章，支持按专栏分类、标签或关键词即时筛选。</p>
+			</div>
+
+			<div class="filter-panel">
+				<input
+					id="search-input"
+					class="search-input"
+					type="search"
+					placeholder="搜索文章标题、标签或描述（例如：链表、二叉树、自注意）..."
+				/>
+				<div class="filter-row" id="cat-filters">
+					<span class="filter-label">分类：</span>
+					<button class="filter-btn active" data-cat="">全部 ({posts.length})</button>
+					{categories.map(([cat, count]) => (
+						<button class="filter-btn" data-cat={cat}>
+							{cat} ({count})
+						</button>
+					))}
+				</div>
+				<div class="filter-row" id="tag-filters">
+					<span class="filter-label">标签：</span>
+					<button class="filter-btn active" data-tag="">全部</button>
+					{tags.map(([tag, count]) => (
+						<button class="filter-btn" data-tag={tag}>
+							#{tag} ({count})
+						</button>
+					))}
+				</div>
+			</div>
+
+			<div class="count-bar" id="count-bar">显示全部 {posts.length} 篇文章</div>
+
+			<ul class="post-list" id="post-list">
+				{posts.map((post) => (
+					<li
+						class="post-item"
+						data-cat={post.data.category || ''}
+						data-tags={(post.data.tags || []).join(',')}
+						data-search={`${post.data.title} ${post.data.description} ${(post.data.tags || []).join(' ')}`.toLowerCase()}
+					>
+						<div class="post-main">
+							<div class="title-line">
+								<a class="post-title" href={`/blog/${post.id}/`}>
+									{post.data.title}
+								</a>
+								{post.data.category && <span class="badge">{post.data.category}</span>}
+							</div>
+							{post.data.tags && post.data.tags.length > 0 && (
+								<div class="tags-inline">
+									{post.data.tags.map((t) => (
+										<span class="tag-chip">#{t}</span>
+									))}
+								</div>
+							)}
+						</div>
+						<span class="post-date">
+							<FormattedDate date={post.data.pubDate} />
+						</span>
+					</li>
+				))}
+			</ul>
+		</main>
+		<Footer />
+
+		<script>
+			const params = new URLSearchParams(window.location.search);
+			let activeCat = params.get('cat') || '';
+			let activeTag = params.get('tag') || '';
+			let query = '';
+
+			const searchInput = document.getElementById('search-input') as HTMLInputElement | null;
+			const catBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('#cat-filters .filter-btn'));
+			const tagBtns = Array.from(document.querySelectorAll<HTMLButtonElement>('#tag-filters .filter-btn'));
+			const items = Array.from(document.querySelectorAll<HTMLLIElement>('#post-list .post-item'));
+			const countBar = document.getElementById('count-bar');
+
+			function render() {
+				catBtns.forEach((btn) => btn.classList.toggle('active', (btn.dataset.cat || '') === activeCat));
+				tagBtns.forEach((btn) => btn.classList.toggle('active', (btn.dataset.tag || '') === activeTag));
+
+				let shown = 0;
+				for (const item of items) {
+					const itemCat = item.dataset.cat || '';
+					const itemTags = (item.dataset.tags || '').split(',').filter(Boolean);
+					const itemSearch = item.dataset.search || '';
+					const matchCat = !activeCat || itemCat === activeCat;
+					const matchTag = !activeTag || itemTags.includes(activeTag);
+					const matchQuery = !query || itemSearch.includes(query);
+					const visible = matchCat && matchTag && matchQuery;
+					item.hidden = !visible;
+					if (visible) shown++;
+				}
+				if (countBar) {
+					countBar.textContent = `当前显示 ${shown} / ${items.length} 篇文章`;
+				}
+			}
+
+			catBtns.forEach((btn) =>
+				btn.addEventListener('click', () => {
+					activeCat = btn.dataset.cat || '';
+					render();
+				}),
+			);
+			tagBtns.forEach((btn) =>
+				btn.addEventListener('click', () => {
+					activeTag = btn.dataset.tag || '';
+					render();
+				}),
+			);
+			searchInput?.addEventListener('input', () => {
+				query = searchInput.value.trim().toLowerCase();
+				render();
+			});
+
+			render();
+		</script>
+	</body>
+</html>

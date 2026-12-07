@@ -1,0 +1,35 @@
+---
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import { GITHUB_URL, SITE_TITLE } from '../consts';
+---
+
+<!doctype html>
+<html lang="zh-CN">
+	<head>
+		<BaseHead title="关于" description={`关于 ${SITE_TITLE}`} />
+	</head>
+	<body>
+		<Header />
+		<main>
+			<h1>关于本站</h1>
+			<p>
+				这里是 <strong>Zxs</strong> 的个人技术博客，最早建于 2023 年（Hexo），现已迁移重构为
+				<strong>Astro</strong> 静态架构，并保留了全部历史算法题解与深度学习笔记。
+			</p>
+			<h2>站点规划</h2>
+			<ul>
+				<li><strong>技术博客</strong>：算法与数据结构、深度学习 / LLM 笔记、日常工程实践。</li>
+				<li><strong>Rust 边缘服务（建设中）</strong>：基于 Rust 的轻量 API 与数据存储实验。</li>
+				<li><strong>WebGPU / Wasm 实验室（建设中）</strong>：Rust → WebAssembly 浏览器底层渲染与小游戏试手。</li>
+			</ul>
+			<h2>联系方式</h2>
+			<ul>
+				<li>GitHub：<a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">@GUODnuli</a></li>
+				<li>订阅：<a href="/rss.xml">RSS Feed</a></li>
+			</ul>
+		</main>
+		<Footer />
+	</body>
+</html>

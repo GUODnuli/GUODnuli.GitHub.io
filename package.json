@@ -1,0 +1,10 @@
+{
+  "name": "personal-site",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "pnpm --filter blog dev",
+    "build": "pnpm --filter blog build",
+    "preview": "pnpm --filter blog preview"
+  }
+}
